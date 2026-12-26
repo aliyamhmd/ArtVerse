@@ -1,102 +1,217 @@
 const express = require('express');
 const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
 const { OAuth2Client } = require('google-auth-library');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '456287912567-uqm6jmskuk5q3lda3uculdi68hcu07l9.apps.googleusercontent.com';
-const oauthClient = new OAuth2Client(GOOGLE_CLIENT_ID);
-
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'aliyamhmd1207@gmail.com')
-  .split(',')
-  .map((e) => e.trim());
-
 app.use(cors());
 app.use(express.json());
 
-let planets = require('./planets.json');
+// Konfigurasi Google OAuth & Admin
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '456287912567-uqm6jmskuk5q3lda3uculdi68hcu07l9.apps.googleusercontent.com';
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'aliyamhmd1207@gmail.com')
+  .split(',')
+  .map(e => e.trim().toLowerCase());
 
-let quizScores = [];
+const client = new OAuth2Client(GOOGLE_CLIENT_ID);
 
-function authorizeRole(...allowedRoles) {
-  return (req, res, next) => {
-    const userRole = req.headers['x-user-role'] || 'guest';
-    if (!allowedRoles.includes(userRole)) {
-      return res.status(403).json({
-        success: false,
-        message: `Akses ditolak! Role '${userRole}' tidak diizinkan mengakses fitur ini.`
-      });
-    }
-    next();
-  };
+// Load data karya seni dari artworks.json
+const artworksPath = path.join(__dirname, 'artworks.json');
+let artworks = [];
+try {
+  artworks = JSON.parse(fs.readFileSync(artworksPath, 'utf-8'));
+} catch (err) {
+  console.warn('⚠️ artworks.json belum ditemukan. Jalankan "node fetch-met.js" dulu.');
 }
 
-app.get('/', (req, res) => {
-  res.json({ status: 'COSMOS3D Backend API Running on Ubuntu' });
+// Penyimpanan sementara Like/Favorit di memori (per email user)
+const userFavorites = {};
+
+// Helper: Verifikasi Token Google dari Header Authorization
+async function verifyToken(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Token tidak ditemukan. Silakan login.' });
+  }
+
+  const token = authHeader.split(' ')[1];
+  try {
+    const ticket = await client.verifyIdToken({
+      idToken: token,
+      audience: GOOGLE_CLIENT_ID
+    });
+    const payload = ticket.getPayload();
+    const email = payload.email.toLowerCase();
+    req.user = {
+      email,
+      name: payload.name,
+      picture: payload.picture,
+      role: ADMIN_EMAILS.includes(email) ? 'admin' : 'visitor'
+    };
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'Token Google tidak valid atau kedaluwarsa.' });
+  }
+}
+
+// Helper: Khusus Admin
+function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Akses ditolak. Khusus Curator/Admin.' });
+  }
+  next();
+}
+
+// --- ROUTES ---
+
+// 1. Endpoint Config publik (untuk mengirim GOOGLE_CLIENT_ID ke frontend)
+app.get('/api/config', (req, res) => {
+  res.json({ googleClientId: GOOGLE_CLIENT_ID });
 });
 
+// 2. Autentikasi Google (Login)
 app.post('/api/auth/google', async (req, res) => {
   const { credential } = req.body;
   if (!credential) {
-    return res.status(400).json({ success: false, message: 'Token Google tidak ditemukan.' });
+    return res.status(400).json({ error: 'Credential Google tidak ada.' });
   }
 
   try {
-    const ticket = await oauthClient.verifyIdToken({
+    const ticket = await client.verifyIdToken({
       idToken: credential,
       audience: GOOGLE_CLIENT_ID
     });
     const payload = ticket.getPayload();
-    const normalizedEmail = payload.email.toLowerCase();
-    const isAdmin = ADMIN_EMAILS.map((e) => e.toLowerCase()).includes(normalizedEmail);
-    const role = isAdmin ? 'admin' : 'student';
+    const email = payload.email.toLowerCase();
+    const role = ADMIN_EMAILS.includes(email) ? 'admin' : 'visitor';
 
     res.json({
-      success: true,
+      token: credential,
       user: {
+        email,
         name: payload.name,
-        email: payload.email,
         picture: payload.picture,
         role
       }
     });
-  } catch (error) {
-    res.status(401).json({ success: false, message: 'Token Google tidak valid atau kedaluwarsa.' });
+  } catch (err) {
+    console.error('Auth error:', err.message);
+    res.status(401).json({ error: 'Gagal memverifikasi akun Google.' });
   }
 });
 
-app.get('/api/planets', (req, res) => {
-  res.json({ success: true, data: planets });
+// 3. Ambil semua karya seni (Publik / Guest bisa akses)
+app.get('/api/artworks', (req, res) => {
+  res.json(artworks);
 });
 
-app.post('/api/quiz/submit', authorizeRole('student', 'admin'), (req, res) => {
-  const { planetId, answer, userName } = req.body;
-  const planet = planets.find((p) => p.id === planetId);
-  if (!planet) return res.status(404).json({ success: false, message: 'Planet tidak ditemukan.' });
-
-  const isCorrect = answer.trim().toLowerCase().includes(planet.quiz.answer.toLowerCase());
-  const points = isCorrect ? 100 : 0;
-  if (isCorrect) quizScores.push({ user: userName || 'Student', planet: planet.name, points, date: new Date() });
-
-  res.json({ success: true, isCorrect, correctAnswer: planet.quiz.answer, points });
+// 4. Ambil daftar favorit user (Wajib Login)
+app.get('/api/favorites', verifyToken, (req, res) => {
+  const favs = userFavorites[req.user.email] || [];
+  res.json({ favorites: favs });
 });
 
-app.put('/api/planets/:id', authorizeRole('admin'), (req, res) => {
-  const { id } = req.params;
-  const { desc, question, answer } = req.body;
-  const idx = planets.findIndex((p) => p.id === id);
-  if (idx === -1) return res.status(404).json({ success: false, message: 'Planet tidak ditemukan.' });
+// 5. Toggle Like / Favorit karya seni (Wajib Login: Visitor / Admin)
+app.post('/api/artworks/:id/favorite', verifyToken, (req, res) => {
+  const artId = req.params.id;
+  const email = req.user.email;
 
-  planets[idx].desc = desc;
-  planets[idx].quiz = { question, answer };
-  res.json({ success: true, message: `Materi & Kuis ${planets[idx].name} berhasil diupdate!`, data: planets[idx] });
+  if (!userFavorites[email]) {
+    userFavorites[email] = [];
+  }
+
+  const index = userFavorites[email].indexOf(artId);
+  let isFavorited = false;
+
+  if (index === -1) {
+    userFavorites[email].push(artId);
+    isFavorited = true;
+  } else {
+    userFavorites[email].splice(index, 1);
+    isFavorited = false;
+  }
+
+  res.json({
+    artworkId: artId,
+    isFavorited,
+    favorites: userFavorites[email]
+  });
 });
 
+// 6. Edit karya seni (Khusus Curator / Admin)
+app.put('/api/artworks/:id', verifyToken, requireAdmin, (req, res) => {
+  const artId = req.params.id;
+  const { title, artist, year, desc } = req.body;
+
+  const art = artworks.find(a => a.id === artId);
+  if (!art) {
+    return res.status(404).json({ error: 'Karya seni tidak ditemukan.' });
+  }
+
+  if (title) art.title = title;
+  if (artist) art.artist = artist;
+  if (year) art.year = year;
+  if (desc) art.desc = desc;
+
+  res.json({ message: 'Karya seni berhasil diperbarui.', artwork: art });
+});
+
+// --- TAMBAHAN 1: PROXY GAMBAR (Agar tekstur 3D tidak diblokir CORS) ---
+app.get('/api/image-proxy', async (req, res) => {
+  const imageUrl = req.query.url;
+  if (!imageUrl) return res.status(400).send('URL kosong');
+  try {
+    const response = await fetch(imageUrl);
+    if (!response.ok) return res.status(response.status).send('Gagal mengambil gambar');
+    const contentType = response.headers.get('content-type') || 'image/jpeg';
+    const arrayBuffer = await response.arrayBuffer();
+    res.set('Content-Type', contentType);
+    res.set('Access-Control-Allow-Origin', '*');
+    res.send(Buffer.from(arrayBuffer));
+  } catch (err) {
+    res.status(500).send('Proxy error');
+  }
+});
+
+// --- TAMBAHAN 2: FITUR KOMENTAR ---
+const artworkComments = {}; // Penyimpanan komentar per ID karya seni
+
+// Ambil komentar (Publik / Guest bisa baca)
+app.get('/api/artworks/:id/comments', (req, res) => {
+  const artId = req.params.id;
+  res.json({ comments: artworkComments[artId] || [] });
+});
+
+// Tambah komentar (Wajib Login Google)
+app.post('/api/artworks/:id/comments', verifyToken, (req, res) => {
+  const artId = req.params.id;
+  const { text } = req.body;
+  if (!text || !text.trim()) {
+    return res.status(400).json({ error: 'Komentar tidak boleh kosong.' });
+  }
+  if (!artworkComments[artId]) artworkComments[artId] = [];
+
+  const newComment = {
+    id: Date.now().toString(),
+    name: req.user.name,
+    picture: req.user.picture,
+    role: req.user.role,
+    text: text.trim(),
+    createdAt: new Date().toLocaleString('id-ID')
+  };
+  artworkComments[artId].unshift(newComment);
+  res.status(201).json({ comment: newComment, comments: artworkComments[artId] });
+});
+
+// Export untuk Vercel Serverless
+module.exports = app;
+
+// Jalankan server secara lokal jika tidak di-import sebagai module
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log(`🚀 COSMOS3D Backend berjalan di http://localhost:${PORT}`);
+    console.log(`🎨 ArtVerse Backend berjalan di http://localhost:${PORT}`);
   });
 }
-
-module.exports = app;

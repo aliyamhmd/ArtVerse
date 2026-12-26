@@ -1,364 +1,568 @@
-const API_BASE_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-  ? 'http://localhost:3000'
-  : '';
+const API_BASE =
+  window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:3000'
+    : '';
 
-const GOOGLE_CLIENT_ID = '456287912567-uqm6jmskuk5q3lda3uculdi68hcu07l9.apps.googleusercontent.com';
+let allArtworks = [];
+let userFavorites = [];
+let currentArtwork = null;
+let currentUser = null;
+let authToken = null;
 
-const FALLBACK_PLANETS = [
-  { id: 'sun', name: 'Matahari', type: 'Bintang Pusat (Katai Kuning G2V)', radius: 3.2, distance: 0, speed: 0, color: 0xf59e0b, hex: '#f59e0b', diameter: '1.392.700 km', distText: '0 km (Pusat)', temp: '5.500 °C', desc: 'Matahari adalah bintang raksasa di pusat Tata Surya yang menyumbang 99,86% massa Tata Surya. Tersusun atas Hidrogen dan Helium, Matahari menghasilkan energi cahaya dan panas melalui reaksi fusi nuklir di intinya.', quiz: { question: 'Reaksi apa yang terjadi di inti Matahari untuk menghasilkan energi?', answer: 'Fusi nuklir' } },
-  { id: 'mercury', name: 'Merkurius', type: 'Planet Terestrial', radius: 0.5, distance: 6, speed: 0.025, color: 0x94a3b8, hex: '#94a3b8', diameter: '4.879 km', distText: '57,9 Juta km', temp: '167 °C', desc: 'Merkurius adalah planet terkecil sekaligus terdekat dengan Matahari. Karena jaraknya yang dekat, Merkurius hanya membutuhkan waktu 88 hari Bumi untuk satu kali revolusi mengelilingi Matahari.', quiz: { question: 'Berapa hari waktu revolusi Merkurius mengelilingi Matahari?', answer: '88' } },
-  { id: 'venus', name: 'Venus', type: 'Planet Terestrial', radius: 0.85, distance: 8.5, speed: 0.018, color: 0xfde047, hex: '#fde047', diameter: '12.104 km', distText: '108,2 Juta km', temp: '464 °C', desc: 'Venus merupakan planet terpanas di Tata Surya (464 °C) akibat efek rumah kaca ekstrem dari atmosfernya yang tebal dan didominasi gas karbon dioksida.', quiz: { question: 'Gas apa yang mendominasi atmosfer Venus?', answer: 'Karbon dioksida' } },
-  { id: 'earth', name: 'Bumi', type: 'Planet Terestrial', radius: 0.9, distance: 11.5, speed: 0.014, color: 0x3b82f6, hex: '#3b82f6', diameter: '12.742 km', distText: '149,6 Juta km', temp: '15 °C', desc: 'Bumi adalah satu-satunya planet yang diketahui memiliki kehidupan, dengan 71% permukaan tertutup air. Bumi memiliki satu satelit alami bernama Bulan.', quiz: { question: 'Apa nama satelit alami yang dimiliki Bumi?', answer: 'Bulan' } },
-  { id: 'mars', name: 'Mars', type: 'Planet Terestrial', radius: 0.65, distance: 14.5, speed: 0.011, color: 0xef4444, hex: '#ef4444', diameter: '6.779 km', distText: '227,9 Juta km', temp: '-65 °C', desc: 'Mars dijuluki Planet Merah karena kandungan besi oksida (karat) pada permukaannya yang memberikan warna kemerahan.', quiz: { question: 'Apa julukan populer untuk planet Mars?', answer: 'Planet Merah' } },
-  { id: 'jupiter', name: 'Jupiter', type: 'Raksasa Gas', radius: 1.9, distance: 19, speed: 0.007, color: 0xd97706, hex: '#d97706', diameter: '139.820 km', distText: '778,5 Juta km', temp: '-110 °C', desc: 'Jupiter adalah planet terbesar di Tata Surya dengan ciri khas badai antisiklon abadi bernama Bintik Merah Raksasa.', quiz: { question: 'Apa nama badai raksasa di atmosfer Jupiter?', answer: 'Bintik Merah Raksasa' } },
-  { id: 'saturn', name: 'Saturnus', type: 'Raksasa Gas', radius: 1.6, distance: 24.5, speed: 0.005, color: 0xeab308, hex: '#eab308', diameter: '116.460 km', distText: '1,43 Miliar km', temp: '-140 °C', desc: 'Saturnus terkenal dengan sistem cincinnya yang spektakuler yang tersusun atas miliaran partikel es serta pecahan batuan.', quiz: { question: 'Material utama penyusun cincin Saturnus adalah?', answer: 'Es' }, hasRing: true },
-  { id: 'uranus', name: 'Uranus', type: 'Raksasa Es', radius: 1.15, distance: 29.5, speed: 0.0035, color: 0x22d3ee, hex: '#22d3ee', diameter: '50.724 km', distText: '2,87 Miliar km', temp: '-195 °C', desc: 'Uranus adalah planet raksasa es yang memiliki kemiringan sumbu rotasi ekstrem mencapai 98 derajat sehingga berputar menyamping.', quiz: { question: 'Berapa derajat kemiringan sumbu rotasi Uranus?', answer: '98' } },
-  { id: 'neptune', name: 'Neptunus', type: 'Raksasa Es', radius: 1.1, distance: 34, speed: 0.0025, color: 0x2563eb, hex: '#2563eb', diameter: '49.244 km', distText: '4,50 Miliar km', temp: '-200 °C', desc: 'Neptunus adalah planet terjauh dari Matahari yang berwarna biru pekat akibat kandungan gas metana di atmosfernya.', quiz: { question: 'Gas apa yang memberikan warna biru pada Neptunus?', answer: 'Metana' } }
-];
+// --- VARIABEL THREE.JS ---
+let scene, camera, renderer, raycaster, mouse;
+const paintingMeshes = [];
+const keys = {};
+let isDragging = false;
+let prevMouse = { x: 0, y: 0 };
+let yaw = 0;   // Rotasi kiri-kanan
+let pitch = 0; // Rotasi atas-bawah
+let pointerDownPos = { x: 0, y: 0 };
 
-async function initCosmos() {
-  let currentUser = null;
-  let currentRole = 'guest';
-  let selectedPlanet = null;
-  let orbitSpeedMultiplier = 1;
-  let solarData = FALLBACK_PLANETS;
-  const planetMeshes = [];
+// Batas ruangan museum agar user tidak tembus tembok
+const ROOM_WIDTH = 16;
+const ROOM_LENGTH = 36;
+const ROOM_HEIGHT = 6;
 
-  function applyUserRole(role) {
-    currentRole = role;
-    const badge = document.getElementById('role-status-badge');
-    const adminBtn = document.getElementById('admin-panel-btn');
+// --- 1. INISIALISASI ---
+window.addEventListener('DOMContentLoaded', async () => {
+  initThreeScene();
+  await loadArtworks();
+  await initGoogleOAuth();
+  restoreSession();
+  animate();
+});
 
-    if (role === 'admin') {
-      badge.className = 'px-2.5 py-0.5 rounded-md font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';
-      badge.innerText = 'TEACHER / ADMIN';
-      adminBtn.classList.remove('hidden');
-    } else if (role === 'student') {
-      badge.className = 'px-2.5 py-0.5 rounded-md font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50';
-      badge.innerText = 'STUDENT';
-      adminBtn.classList.add('hidden');
-    } else {
-      badge.className = 'px-2.5 py-0.5 rounded-md font-bold bg-slate-700 text-slate-200';
-      badge.innerText = 'GUEST (Belum Login)';
-      adminBtn.classList.add('hidden');
-    }
+// --- 2. SETUP RUANGAN MUSEUM 3D ---
+function initThreeScene() {
+  const canvas = document.getElementById('gallery-canvas');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0f1115);
+  scene.fog = new THREE.Fog(0x0f1115, 12, 42);
 
-    if (selectedPlanet) window.renderQuizSection();
+  camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 1.7, ROOM_LENGTH / 2 - 3);
+  camera.rotation.order = 'YXZ';
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  raycaster = new THREE.Raycaster();
+  mouse = new THREE.Vector2();
+
+  // Pencahayaan Museum
+  const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+  scene.add(ambient);
+
+  const hemi = new THREE.HemisphereLight(0xfff5e4, 0x222228, 0.4);
+  scene.add(hemi);
+
+  // Lantai Museum
+  const floorGeo = new THREE.PlaneGeometry(ROOM_WIDTH, ROOM_LENGTH);
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x1d1a16, roughness: 0.7, metalness: 0.1 });
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  // Langit-langit Museum
+  const ceilGeo = new THREE.PlaneGeometry(ROOM_WIDTH, ROOM_LENGTH);
+  const ceilMat = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.9 });
+  const ceil = new THREE.Mesh(ceilGeo, ceilMat);
+  ceil.rotation.x = Math.PI / 2;
+  ceil.position.y = ROOM_HEIGHT;
+  scene.add(ceil);
+
+  // Material Dinding Galeri
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x22252b, roughness: 0.85 });
+
+  // Dinding Kiri
+  const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_LENGTH, ROOM_HEIGHT), wallMat);
+  leftWall.rotation.y = Math.PI / 2;
+  leftWall.position.set(-ROOM_WIDTH / 2, ROOM_HEIGHT / 2, 0);
+  scene.add(leftWall);
+
+  // Dinding Kanan
+  const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_LENGTH, ROOM_HEIGHT), wallMat);
+  rightWall.rotation.y = -Math.PI / 2;
+  rightWall.position.set(ROOM_WIDTH / 2, ROOM_HEIGHT / 2, 0);
+  scene.add(rightWall);
+
+  // Dinding Depan
+  const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_WIDTH, ROOM_HEIGHT), wallMat);
+  frontWall.position.set(0, ROOM_HEIGHT / 2, -ROOM_LENGTH / 2);
+  scene.add(frontWall);
+
+  // Dinding Belakang
+  const backWall = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_WIDTH, ROOM_HEIGHT), wallMat);
+  backWall.rotation.y = Math.PI;
+  backWall.position.set(0, ROOM_HEIGHT / 2, ROOM_LENGTH / 2);
+  scene.add(backWall);
+
+  // Lampu di sepanjang lorong
+  for (let z = -ROOM_LENGTH / 2 + 5; z < ROOM_LENGTH / 2; z += 7) {
+    const bulb = new THREE.PointLight(0xffe8c2, 0.7, 16);
+    bulb.position.set(0, ROOM_HEIGHT - 0.5, z);
+    scene.add(bulb);
   }
 
-  window.openPlanetModal = function (planetData) {
-    selectedPlanet = planetData;
-    document.getElementById('modal-planet-icon').style.backgroundColor = planetData.hex;
-    document.getElementById('modal-planet-name').innerText = planetData.name;
-    document.getElementById('modal-planet-type').innerText = planetData.type;
-    document.getElementById('modal-diameter').innerText = planetData.diameter;
-    document.getElementById('modal-distance').innerText = planetData.distText;
-    document.getElementById('modal-temp').innerText = planetData.temp;
-    document.getElementById('modal-desc').innerText = planetData.desc;
-    window.renderQuizSection();
-    document.getElementById('planet-modal').classList.remove('hidden');
-  };
+  // Event Listeners Kontrol
+  window.addEventListener('resize', onResize);
+  window.addEventListener('keydown', e => { keys[e.code] = true; });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-  window.renderQuizSection = function () {
-    const container = document.getElementById('quiz-container');
-    document.getElementById('quiz-rbac-badge').innerText = `Role: ${currentRole.toUpperCase()}`;
-    if (currentRole === 'guest') {
-      container.innerHTML = `<p class="text-xs text-amber-400">🔒 Fitur kuis evaluasi terkunci untuk <b>Guest</b>. Silakan klik <b>Sign in with Google</b> di kanan atas menggunakan akun Student atau Admin untuk mengerjakan kuis.</p>`;
-      return;
-    }
+  canvas.addEventListener('mousedown', e => {
+    isDragging = true;
+    prevMouse = { x: e.clientX, y: e.clientY };
+    pointerDownPos = { x: e.clientX, y: e.clientY };
+  });
 
-    const quizList = selectedPlanet.quizzes || (selectedPlanet.quiz ? [selectedPlanet.quiz] : []);
-    if (quizList.length === 0) {
-      container.innerHTML = `<p class="text-xs text-slate-400">Belum ada soal kuis untuk objek ini.</p>`;
-      return;
-    }
-
-    container.innerHTML = quizList.map((q, idx) => `
-      <div class="mb-3 pb-3 border-b border-slate-700/50 last:border-0 last:mb-0 last:pb-0">
-        <p class="text-xs text-slate-200 font-medium mb-1.5">${idx + 1}. ${q.question}</p>
-        <form onsubmit="window.checkQuizAnswer(event, ${idx})" class="flex gap-2">
-          <input type="text" id="quiz-user-answer-${idx}" required placeholder="Ketik jawaban..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
-          <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">Jawab</button>
-        </form>
-        <p id="quiz-feedback-${idx}" class="text-xs mt-1.5 font-medium"></p>
-      </div>
-    `).join('');
-  };
-
-  window.checkQuizAnswer = async function (e, idx) {
-    e.preventDefault();
-    const quizList = selectedPlanet.quizzes || (selectedPlanet.quiz ? [selectedPlanet.quiz] : []);
-    const currentQuiz = quizList[idx];
-    const userAns = document.getElementById(`quiz-user-answer-${idx}`).value.trim();
-    const feedback = document.getElementById(`quiz-feedback-${idx}`);
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/quiz/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-user-role': currentRole },
-        body: JSON.stringify({
-          planetId: selectedPlanet.id,
-          quizIndex: idx,
-          answer: userAns,
-          userName: currentUser ? currentUser.name : 'Student'
-        })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        feedback.className = 'text-xs mt-1.5 font-semibold text-rose-400';
-        feedback.innerText = `⛔ ${result.message}`;
-        return;
-      }
-      feedback.className = result.isCorrect ? 'text-xs mt-1.5 font-semibold text-emerald-400' : 'text-xs mt-1.5 font-semibold text-rose-400';
-      feedback.innerText = result.isCorrect
-        ? `✅ Benar! Jawaban: "${result.correctAnswer}". (+${result.points} Poin)`
-        : `❌ Kurang tepat. Coba baca kembali materi di atas (Kata kunci: "${result.correctAnswer}").`;
-    } catch {
-      const isCorrect = userAns.toLowerCase().includes(currentQuiz.answer.toLowerCase());
-      feedback.className = isCorrect ? 'text-xs mt-1.5 font-semibold text-emerald-400' : 'text-xs mt-1.5 font-semibold text-rose-400';
-      feedback.innerText = isCorrect ? `✅ Benar! (+100 Poin)` : `❌ Kurang tepat. Jawaban: "${currentQuiz.answer}"`;
-    }
-  };
-
-  window.openAdminModal = function () {
-    if (currentRole !== 'admin') {
-      alert('⛔ Akses Ditolak! Halaman ini hanya untuk email Admin terdaftar.');
-      return;
-    }
-    const select = document.getElementById('admin-planet-select');
-    const currentPlanet = solarData.find((p) => p.id === select.value) || solarData[0];
-    const firstQuiz = (currentPlanet.quizzes && currentPlanet.quizzes[0]) || currentPlanet.quiz || { question: '', answer: '' };
-    document.getElementById('admin-desc-input').value = currentPlanet.desc;
-    document.getElementById('admin-quiz-q').value = firstQuiz.question;
-    document.getElementById('admin-quiz-a').value = firstQuiz.answer;
-    document.getElementById('admin-modal').classList.remove('hidden');
-  };
-
-  document.getElementById('admin-planet-select').addEventListener('change', (e) => {
-    const p = solarData.find((item) => item.id === e.target.value);
-    if (p) {
-      const firstQuiz = (p.quizzes && p.quizzes[0]) || p.quiz || { question: '', answer: '' };
-      document.getElementById('admin-desc-input').value = p.desc;
-      document.getElementById('admin-quiz-q').value = firstQuiz.question;
-      document.getElementById('admin-quiz-a').value = firstQuiz.answer;
+  window.addEventListener('mouseup', e => {
+    if (!isDragging) return;
+    isDragging = false;
+    const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+    if (dist < 6 && !isAnyModalOpen()) {
+      handlePaintingClick(e);
     }
   });
 
-  window.handleAdminUpdate = async function (e) {
-    e.preventDefault();
-    if (currentRole !== 'admin') return alert('⛔ Akses ditolak!');
-
-    const targetId = document.getElementById('admin-planet-select').value;
-    const desc = document.getElementById('admin-desc-input').value;
-    const question = document.getElementById('admin-quiz-q').value;
-    const answer = document.getElementById('admin-quiz-a').value;
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/planets/${targetId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'x-user-role': currentRole },
-        body: JSON.stringify({ desc, question, answer })
-      });
-      const result = await response.json();
-      if (!response.ok) return alert(`⛔ Gagal: ${result.message}`);
-    } catch {
-      return alert('Gagal terhubung ke server backend.');
+  window.addEventListener('mousemove', e => {
+    if (isDragging && !isAnyModalOpen()) {
+      const dx = e.clientX - prevMouse.x;
+      const dy = e.clientY - prevMouse.y;
+      yaw -= dx * 0.004;
+      pitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, pitch - dy * 0.004));
+      prevMouse = { x: e.clientX, y: e.clientY };
     }
+    handlePaintingHover(e);
+  });
+}
 
-    const targetData = solarData.find((p) => p.id === targetId);
-    if (targetData) {
-      targetData.desc = desc;
-      if (targetData.quizzes && targetData.quizzes.length > 0) {
-        targetData.quizzes[0] = { question, answer };
-      } else {
-        targetData.quiz = { question, answer };
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// --- 3. PAJANG KARYA SENI DI DINDING 3D ---
+function placeArtworksInRoom(artworks) {
+  const textureLoader = new THREE.TextureLoader();
+  textureLoader.setCrossOrigin('anonymous');
+
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xb8860b, metalness: 0.6, roughness: 0.35 });
+  const backingMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+
+  const spacing = 6.2;
+  const startZ = ROOM_LENGTH / 2 - 6;
+
+  artworks.forEach((art, idx) => {
+    const isLeft = idx % 2 === 0;
+    const slot = Math.floor(idx / 2);
+    const zPos = startZ - slot * spacing;
+    const xPos = isLeft ? -ROOM_WIDTH / 2 + 0.08 : ROOM_WIDTH / 2 - 0.08;
+    const rotY = isLeft ? Math.PI / 2 : -Math.PI / 2;
+
+    const group = new THREE.Group();
+    group.position.set(xPos, 2.2, zPos);
+    group.rotation.y = rotY;
+
+    const artWidth = 2.6;
+    const artHeight = 2.0;
+
+    // Bingkai Emas
+    const frameGeo = new THREE.BoxGeometry(artWidth + 0.25, artHeight + 0.25, 0.12);
+    const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+    group.add(frameMesh);
+
+    // Kanvas Lukisan
+    const artGeo = new THREE.PlaneGeometry(artWidth, artHeight);
+    const artMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.6 });
+    const artMesh = new THREE.Mesh(artGeo, artMat);
+    artMesh.position.z = 0.07;
+    artMesh.userData = { artwork: art };
+    group.add(artMesh);
+    paintingMeshes.push(artMesh);
+
+    // Muat Gambar lewat Proxy Backend agar tidak kena blokir CORS WebGL
+    const proxiedUrl = `${API_BASE}/api/image-proxy?url=${encodeURIComponent(art.imageUrl)}`;
+    textureLoader.load(
+      proxiedUrl,
+      texture => {
+        artMat.map = texture;
+        artMat.color.set(0xffffff);
+        artMat.needsUpdate = true;
+      },
+      undefined,
+      () => {
+        artMesh.material = backingMat;
       }
-    }
-    const targetMesh = planetMeshes.find((m) => m.userData.id === targetId);
-    if (targetMesh) {
-      targetMesh.userData.desc = desc;
-      if (targetMesh.userData.quizzes && targetMesh.userData.quizzes.length > 0) {
-        targetMesh.userData.quizzes[0] = { question, answer };
-      } else {
-        targetMesh.userData.quiz = { question, answer };
-      }
-    }
-    alert(`✅ Materi & Kuis berhasil diperbarui!`);
-    window.closeModal('admin-modal');
-  };
-
-  window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
-
-  function initGoogleOAuth() {
-    if (typeof google === 'undefined' || !google.accounts) {
-      setTimeout(initGoogleOAuth, 300);
-      return;
-    }
-    google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: handleGoogleCredentialResponse
-    });
-    google.accounts.id.renderButton(
-      document.getElementById('google-signin-wrapper'),
-      { theme: 'filled_black', size: 'medium', shape: 'pill', text: 'signin_with' }
     );
-  }
-  initGoogleOAuth();
 
-  async function handleGoogleCredentialResponse(response) {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/auth/google`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: response.credential })
-      });
-      const data = await res.json();
-      if (!data.success) return alert(`Login gagal: ${data.message}`);
-
-      currentUser = data.user;
-      document.getElementById('google-signin-wrapper').classList.add('hidden');
-      document.getElementById('logout-btn').classList.remove('hidden');
-      document.getElementById('user-avatar').src = currentUser.picture || '';
-      document.getElementById('auth-btn-text').innerText = `Logout (${currentUser.name})`;
-
-      applyUserRole(currentUser.role);
-    } catch {
-      alert('Gagal memverifikasi login Google ke backend. Pastikan node server.js menyala!');
-    }
-  }
-
-  window.logoutGoogle = function () {
-    currentUser = null;
-    if (typeof google !== 'undefined' && google.accounts) google.accounts.id.disableAutoSelect();
-    document.getElementById('logout-btn').classList.add('hidden');
-    document.getElementById('google-signin-wrapper').classList.remove('hidden');
-    applyUserRole('guest');
-  };
-
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/planets`);
-    const result = await response.json();
-    if (result.success && result.data.length > 0) solarData = result.data;
-  } catch {
-    console.warn('Backend offline, menggunakan data cadangan lokal.');
-  }
-
-  const shortcutsContainer = document.getElementById('planet-shortcuts');
-  const adminSelect = document.getElementById('admin-planet-select');
-  shortcutsContainer.innerHTML = '';
-  adminSelect.innerHTML = '';
-
-  solarData.forEach((data) => {
-    const btn = document.createElement('button');
-    btn.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-indigo-600 text-slate-200 transition text-[11px]';
-    btn.innerText = data.name;
-    btn.onclick = () => window.openPlanetModal(data);
-    shortcutsContainer.appendChild(btn);
-
-    const opt = document.createElement('option');
-    opt.value = data.id;
-    opt.innerText = data.name;
-    adminSelect.appendChild(opt);
+    scene.add(group);
   });
+}
 
-  try {
-    const container = document.getElementById('canvas-container');
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false });
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x020617);
+// --- 4. INTERAKSI KLIK & HOVER LUKISAN ---
+function handlePaintingHover(e) {
+  if (isAnyModalOpen()) {
+    document.getElementById('hover-tooltip').classList.add('hidden');
+    return;
+  }
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
 
-    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(0, 22, 42);
-    camera.lookAt(0, 0, 0);
-
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    container.appendChild(renderer.domElement);
-
-    const controls = typeof THREE.OrbitControls !== 'undefined' ? new THREE.OrbitControls(camera, renderer.domElement) : null;
-    if (controls) controls.enableDamping = true;
-
-    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-    scene.add(new THREE.PointLight(0xffffff, 2.2, 150));
-
-    const starGeo = new THREE.BufferGeometry();
-    const starPos = new Float32Array(1200 * 3);
-    for (let i = 0; i < starPos.length; i++) starPos[i] = (Math.random() - 0.5) * 250;
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.25 })));
-
-    solarData.forEach((data, idx) => {
-      if (data.distance > 0) {
-        const orbitGeo = new THREE.RingGeometry(data.distance - 0.06, data.distance + 0.06, 128);
-        const orbitRing = new THREE.Mesh(orbitGeo, new THREE.MeshBasicMaterial({ color: 0x334155, side: THREE.DoubleSide }));
-        orbitRing.rotation.x = Math.PI / 2;
-        scene.add(orbitRing);
-      }
-
-      const geo = new THREE.SphereGeometry(data.radius, 32, 32);
-      const mat = data.id === 'sun'
-        ? new THREE.MeshBasicMaterial({ color: data.color })
-        : new THREE.MeshStandardMaterial({ color: data.color, roughness: 0.5 });
-
-      const mesh = new THREE.Mesh(geo, mat);
-      const initialAngle = idx * 0.8;
-      mesh.position.set(Math.cos(initialAngle) * data.distance, 0, Math.sin(initialAngle) * data.distance);
-
-      if (data.hasRing) {
-        const ringGeo = new THREE.RingGeometry(data.radius * 1.35, data.radius * 2.1, 64);
-        const ringMesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.65 }));
-        ringMesh.rotation.x = Math.PI / 2.4;
-        mesh.add(ringMesh);
-      }
-
-      mesh.userData = { ...data, angle: initialAngle };
-      scene.add(mesh);
-      planetMeshes.push(mesh);
-    });
-
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
-    window.addEventListener('click', (e) => {
-      if (e.target.tagName !== 'CANVAS') return;
-      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(mouse, camera);
-      const intersects = raycaster.intersectObjects(planetMeshes, false);
-      if (intersects.length > 0) window.openPlanetModal(intersects[0].object.userData);
-    });
-
-    document.getElementById('orbit-speed').addEventListener('input', (e) => {
-      orbitSpeedMultiplier = parseFloat(e.target.value);
-      document.getElementById('speed-label').innerText = `${orbitSpeedMultiplier}x`;
-    });
-
-    function animate() {
-      requestAnimationFrame(animate);
-      planetMeshes.forEach((mesh) => {
-        const d = mesh.userData;
-        mesh.rotation.y += 0.01;
-        if (d.distance > 0) {
-          d.angle += d.speed * orbitSpeedMultiplier;
-          mesh.position.x = Math.cos(d.angle) * d.distance;
-          mesh.position.z = Math.sin(d.angle) * d.distance;
-        }
-      });
-      if (controls) controls.update();
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-  } catch (webglErr) {
-    console.error('WebGL tidak aktif di browser:', webglErr);
+  const hits = raycaster.intersectObjects(paintingMeshes);
+  const tooltip = document.getElementById('hover-tooltip');
+  if (hits.length > 0) {
+    const art = hits[0].object.userData.artwork;
+    tooltip.textContent = `Klik untuk lihat: ${art.title} (${art.artist})`;
+    tooltip.classList.remove('hidden');
+    document.body.style.cursor = 'pointer';
+  } else {
+    tooltip.classList.add('hidden');
+    document.body.style.cursor = isDragging ? 'grabbing' : 'grab';
   }
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initCosmos);
-} else {
-  initCosmos();
+function handlePaintingClick(e) {
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+
+  const hits = raycaster.intersectObjects(paintingMeshes);
+  if (hits.length > 0) {
+    const art = hits[0].object.userData.artwork;
+    openDetailModal(art.id);
+  }
+}
+
+// --- 5. GAME LOOP (GERAK WASD) ---
+function animate() {
+  requestAnimationFrame(animate);
+
+  if (!isAnyModalOpen()) {
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+
+    const speed = 0.12;
+    const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+
+    if (keys['KeyW'] || keys['ArrowUp']) camera.position.addScaledVector(forward, speed);
+    if (keys['KeyS'] || keys['ArrowDown']) camera.position.addScaledVector(forward, -speed);
+    if (keys['KeyA'] || keys['ArrowLeft']) camera.position.addScaledVector(right, -speed);
+    if (keys['KeyD'] || keys['ArrowRight']) camera.position.addScaledVector(right, speed);
+
+    camera.position.x = Math.max(-ROOM_WIDTH / 2 + 1.2, Math.min(ROOM_WIDTH / 2 - 1.2, camera.position.x));
+    camera.position.z = Math.max(-ROOM_LENGTH / 2 + 1.5, Math.min(ROOM_LENGTH / 2 - 1.5, camera.position.z));
+  }
+
+  renderer.render(scene, camera);
+}
+
+// --- 6. LOAD DATA KARYA SENI ---
+async function loadArtworks() {
+  try {
+    const res = await fetch(`${API_BASE}/api/artworks`);
+    allArtworks = await res.json();
+    placeArtworksInRoom(allArtworks);
+  } catch (err) {
+    alert(`Gagal memuat karya seni dari ${API_BASE || 'backend'}. Pastikan server.js sudah berjalan!`);
+  } finally {
+    document.getElementById('loading-overlay').classList.add('hidden');
+  }
+}
+
+// --- 7. GOOGLE OAUTH & RBAC ---
+async function initGoogleOAuth() {
+  try {
+    const res = await fetch(`${API_BASE}/api/config`);
+    const { googleClientId } = await res.json();
+
+    if (window.google && googleClientId && !googleClientId.includes('MASUKKAN_')) {
+      google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: handleGoogleCredentialResponse
+      });
+      google.accounts.id.renderButton(
+        document.getElementById('google-signin-container'),
+        { theme: 'filled_black', size: 'medium', shape: 'pill' }
+      );
+    }
+  } catch (err) {
+    console.error('Google OAuth init error:', err);
+  }
+}
+
+async function handleGoogleCredentialResponse(response) {
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential: response.credential })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Login gagal');
+
+    authToken = data.token;
+    currentUser = data.user;
+    localStorage.setItem('artverse_token', authToken);
+    localStorage.setItem('artverse_user', JSON.stringify(currentUser));
+
+    applyUserRole();
+    await loadFavorites();
+  } catch (err) {
+    alert('Login gagal: ' + err.message);
+  }
+}
+
+function restoreSession() {
+  const savedToken = localStorage.getItem('artverse_token');
+  const savedUser = localStorage.getItem('artverse_user');
+  if (savedToken && savedUser) {
+    authToken = savedToken;
+    currentUser = JSON.parse(savedUser);
+    applyUserRole();
+    loadFavorites();
+  }
+}
+
+function logoutGoogle() {
+  authToken = null;
+  currentUser = null;
+  userFavorites = [];
+  localStorage.removeItem('artverse_token');
+  localStorage.removeItem('artverse_user');
+
+  document.getElementById('google-signin-container').classList.remove('hidden');
+  document.getElementById('user-info').classList.add('hidden');
+  document.getElementById('user-info').classList.remove('flex');
+  document.getElementById('btn-list-fav').classList.add('hidden');
+
+  const badge = document.getElementById('role-badge');
+  badge.textContent = 'GUEST';
+  badge.className = 'hidden sm:inline-block px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-gray-800/90 text-gray-300 border border-gray-600';
+}
+
+function applyUserRole() {
+  if (!currentUser) return;
+  document.getElementById('google-signin-container').classList.add('hidden');
+  const userInfo = document.getElementById('user-info');
+  userInfo.classList.remove('hidden');
+  userInfo.classList.add('flex');
+
+  document.getElementById('user-avatar').src = currentUser.picture;
+  document.getElementById('user-name').textContent = currentUser.name;
+  document.getElementById('btn-list-fav').classList.remove('hidden');
+
+  const badge = document.getElementById('role-badge');
+  if (currentUser.role === 'admin') {
+    badge.textContent = 'CURATOR (ADMIN)';
+    badge.className = 'hidden sm:inline-block px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40';
+  } else {
+    badge.textContent = 'VISITOR';
+    badge.className = 'hidden sm:inline-block px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-500/40';
+  }
+}
+
+// --- 8. FAVORIT ---
+async function loadFavorites() {
+  if (!authToken) return;
+  const res = await fetch(`${API_BASE}/api/favorites`, {
+    headers: { Authorization: `Bearer ${authToken}` }
+  });
+  if (res.ok) {
+    const data = await res.json();
+    userFavorites = data.favorites || [];
+    document.getElementById('fav-count').textContent = userFavorites.length;
+  }
+}
+
+async function toggleFavoriteFromModal() {
+  if (!authToken) {
+    alert('Silakan login dengan Google terlebih dahulu untuk menyimpan karya favorit.');
+    return;
+  }
+  const res = await fetch(`${API_BASE}/api/artworks/${currentArtwork.id}/favorite`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${authToken}` }
+  });
+  const data = await res.json();
+  if (res.ok) {
+    userFavorites = data.favorites;
+    document.getElementById('fav-count').textContent = userFavorites.length;
+    updateModalFavButton(data.isFavorited);
+  }
+}
+
+function updateModalFavButton(isFav) {
+  const btn = document.getElementById('modal-fav-btn');
+  if (isFav) {
+    btn.textContent = '♥ Tersimpan di Favorit';
+    btn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold bg-red-500/20 text-red-300 border border-red-500/40 transition';
+  } else {
+    btn.textContent = '♡ Simpan Favorit';
+    btn.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/15 border border-white/10 transition';
+  }
+}
+
+function openFavModal() {
+  const listEl = document.getElementById('fav-list');
+  const favArts = allArtworks.filter(a => userFavorites.includes(a.id));
+  if (favArts.length === 0) {
+    listEl.innerHTML = `<p class="text-sm text-gray-400 text-center py-8">Belum ada karya favorit. Klik lukisan di dinding lalu simpan!</p>`;
+  } else {
+    listEl.innerHTML = favArts.map(a => `
+      <div onclick="closeFavModal(); openDetailModal('${a.id}')" class="flex items-center gap-4 p-2 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer transition">
+        <img src="${a.imageUrl}" class="w-16 h-16 object-cover rounded-lg" />
+        <div>
+          <p class="font-serif-art text-sm font-bold text-white">${a.title}</p>
+          <p class="text-xs text-gray-400">${a.artist} • ${a.year}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+  const modal = document.getElementById('fav-modal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeFavModal() {
+  const modal = document.getElementById('fav-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+// --- 9. MODAL DETAIL & EDIT (ADMIN) ---
+function isAnyModalOpen() {
+  return (
+    !document.getElementById('detail-modal').classList.contains('hidden') ||
+    !document.getElementById('edit-modal').classList.contains('hidden') ||
+    !document.getElementById('fav-modal').classList.contains('hidden')
+  );
+}
+
+function openDetailModal(id) {
+  const art = allArtworks.find(a => a.id === id);
+  if (!art) return;
+  currentArtwork = art;
+
+  document.getElementById('modal-img').src = art.imageUrl;
+  document.getElementById('modal-dept').textContent = art.department || 'Seni Rupa';
+  document.getElementById('modal-title').textContent = art.title;
+  document.getElementById('modal-artist').textContent = art.artist;
+  document.getElementById('modal-year').textContent = art.year;
+  document.getElementById('modal-medium').textContent = art.medium || '-';
+  document.getElementById('modal-desc').textContent = art.desc;
+
+  updateModalFavButton(userFavorites.includes(art.id));
+  document.getElementById('modal-edit-btn').classList.toggle('hidden', !(currentUser && currentUser.role === 'admin'));
+
+  loadComments(art.id);
+
+  const modal = document.getElementById('detail-modal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeDetailModal() {
+  const modal = document.getElementById('detail-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function openEditModal() {
+  document.getElementById('edit-title').value = currentArtwork.title;
+  document.getElementById('edit-artist').value = currentArtwork.artist;
+  document.getElementById('edit-year').value = currentArtwork.year;
+  document.getElementById('edit-desc').value = currentArtwork.desc;
+  const modal = document.getElementById('edit-modal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeEditModal() {
+  const modal = document.getElementById('edit-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+async function submitEditArtwork(e) {
+  e.preventDefault();
+  const payload = {
+    title: document.getElementById('edit-title').value,
+    artist: document.getElementById('edit-artist').value,
+    year: document.getElementById('edit-year').value,
+    desc: document.getElementById('edit-desc').value
+  };
+  const res = await fetch(`${API_BASE}/api/artworks/${currentArtwork.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (res.ok) {
+    Object.assign(currentArtwork, data.artwork);
+    closeEditModal();
+    openDetailModal(currentArtwork.id);
+    alert('Perubahan berhasil disimpan!');
+  } else {
+    alert('Gagal menyimpan: ' + data.error);
+  }
+}
+
+// --- 10. FITUR KOMENTAR ---
+async function loadComments(artId) {
+  const listEl = document.getElementById('comment-list');
+  const countEl = document.getElementById('comment-count');
+  try {
+    const res = await fetch(`${API_BASE}/api/artworks/${artId}/comments`);
+    const data = await res.json();
+    const comments = data.comments || [];
+    countEl.textContent = comments.length;
+    if (comments.length === 0) {
+      listEl.innerHTML = `<p class="text-xs text-gray-500 italic">Belum ada komentar. Jadilah yang pertama!</p>`;
+      return;
+    }
+    listEl.innerHTML = comments.map(c => `
+      <div class="flex gap-2.5 bg-white/5 p-2.5 rounded-lg">
+        <img src="${c.picture}" class="w-7 h-7 rounded-full border border-white/10 shrink-0" />
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-gray-100">${c.name}</span>
+            ${c.role === 'admin' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">CURATOR</span>' : ''}
+            <span class="text-[10px] text-gray-500">${c.createdAt}</span>
+          </div>
+          <p class="text-xs text-gray-300 mt-0.5 break-words">${c.text}</p>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    listEl.innerHTML = `<p class="text-xs text-red-400">Gagal memuat komentar.</p>`;
+  }
+}
+
+async function submitComment(e) {
+  e.preventDefault();
+  if (!authToken) {
+    alert('Silakan login dengan Google terlebih dahulu untuk menulis komentar.');
+    return;
+  }
+  const input = document.getElementById('comment-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const res = await fetch(`${API_BASE}/api/artworks/${currentArtwork.id}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+    body: JSON.stringify({ text })
+  });
+  if (res.ok) {
+    input.value = '';
+    loadComments(currentArtwork.id);
+  } else {
+    const data = await res.json();
+    alert('Gagal mengirim komentar: ' + (data.error || 'Terjadi kesalahan'));
+  }
 }
