@@ -4,7 +4,7 @@
     "title": "Self-Portrait with a Straw Hat (obverse: The Potato Peeler)",
     "artist": "Vincent van Gogh",
     "year": "1887",
-    "medium": "Oil on canvas",
+    "media": "Oil on canvas",
     "department": "European Paintings",
     "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1502_cropped2.jpg",
     "desc": "Self-Portrait with a Straw Hat (obverse: The Potato Peeler) karya Vincent van Gogh (1887). Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
@@ -14,7 +14,7 @@
     "title": "Wheat Field with Cypresses",
     "artist": "Vincent van Gogh",
     "year": "1889",
-    "medium": "Oil on canvas",
+    "media": "Oil on canvas",
     "department": "European Paintings",
     "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-42549-001.jpg",
     "desc": "Wheat Field with Cypresses karya Vincent van Gogh (1889). Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
@@ -24,7 +24,7 @@
     "title": "A Woman Seated beside a Vase of Flowers (Madame Paul Valpinçon?)",
     "artist": "Edgar Degas",
     "year": "1865",
-    "medium": "Oil on canvas",
+    "media": "Oil on canvas",
     "department": "European Paintings",
     "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-25460-001.jpg",
     "desc": "A Woman Seated beside a Vase of Flowers (Madame Paul Valpinçon?) karya Edgar Degas (1865). Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
@@ -34,7 +34,7 @@
     "title": "The Fortune-Teller",
     "artist": "Georges de La Tour",
     "year": "probably 1630s",
-    "medium": "Oil on canvas",
+    "media": "Oil on canvas",
     "department": "European Paintings",
     "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-14286-015.jpg",
     "desc": "The Fortune-Teller karya Georges de La Tour (probably 1630s). Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
@@ -44,7 +44,7 @@
     "title": "The Abduction of the Sabine Women",
     "artist": "Nicolas Poussin",
     "year": "probably 1633–34",
-    "medium": "Oil on canvas",
+    "media": "Oil on canvas",
     "department": "European Paintings",
     "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-29324-001.jpg",
     "desc": "The Abduction of the Sabine Women karya Nicolas Poussin (probably 1633–34). Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
@@ -54,7 +54,7 @@
     "title": "Irises",
     "artist": "Vincent van Gogh",
     "year": "1890",
-    "medium": "Oil on canvas",
+    "media": "Oil on canvas",
     "department": "European Paintings",
     "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP346474.jpg",
     "desc": "Irises karya Vincent van Gogh (1890). Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
@@ -64,7 +64,7 @@
     "title": "Study of a Young Woman",
     "artist": "Johannes Vermeer",
     "year": "ca. 1665–67",
-    "medium": "Oil on canvas",
+    "media": "Oil on canvas",
     "department": "European Paintings",
     "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP353256.jpg",
     "desc": "Study of a Young Woman karya Johannes Vermeer (ca. 1665–67). Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
@@ -74,7 +74,7 @@
     "title": "Boating",
     "artist": "Edouard Manet",
     "year": "1874",
-    "medium": "Oil on canvas",
+    "media": "Oil on canvas",
     "department": "European Paintings",
     "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-25466-001.jpg",
     "desc": "Boating karya Edouard Manet (1874). Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
@@ -84,9 +84,191 @@
     "title": "Rembrandt (1606–1669) as a Young Man",
     "artist": "Rembrandt",
     "year": "-",
-    "medium": "Oil on wood",
+    "media": "Oil on wood",
     "department": "European Paintings",
     "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP145931.jpg",
     "desc": "Rembrandt (1606–1669) as a Young Man karya Rembrandt (-). Media: Oil on wood. Sumber: The Metropolitan Museum of Art (Open Access)."
+  },
+  {
+    "id": "met-454345",
+    "title": "Under the Wave off Kanagawa (The Great Wave)",
+    "artist": "Katsushika Hokusai",
+    "year": "ca. 1830-32",
+    "media": "Woodblock print",
+    "department": "Asian Art",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/as/web-large/DP130155.jpg",
+    "desc": "Cetakan balok kayu ikonik Jepang yang menggambarkan ombak besar dramatis dengan Gunung Fuji di kejauhan. Media: Woodblock print. Sumber: The Metropolitan Museum of Art (Open Access)."
+  },
+  {
+    "id": "met-437853",
+    "title": "Washington Crossing the Delaware",
+    "artist": "Emanuel Leutze",
+    "year": "1851",
+    "media": "Oil on canvas",
+    "department": "European Paintings",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP215410.jpg",
+    "desc": "Lukisan sejarah monumental yang menampilkan George Washington menyeberangi Sungai Delaware saat Perang Revolusi Amerika. Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
+  },
+  {
+    "id": "met-437853",
+    "title": "The Dance Class",
+    "artist": "Edgar Degas",
+    "year": "1847",
+    "media": "Oil on canvas",
+    "department": "European Paintings",
+    "imageUrl": "https://collectionapi.metmuseum.org/public/collection/v1/objects/436121",
+    "desc": "The Dance Class karya Edgar Degas (1847). Suasana kelas latihan balet di Paris dengan pencahayaan lembut dan komposisi sudut pandang alami. Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
+  },
+  {
+    "id": "437127",
+    "title": "Water Lilies",
+    "artist": "Claude Monet",
+    "year": "1919",
+    "media": "Oil on canvas",
+    "department": "European Paintings",
+    "desc": "Salah satu seri lukisan kolam lili air karya Monet yang menangkap pantulan cahaya lembut di atas permukaan air. Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://collectionapi.metmuseum.org/public/collection/v1/objects/437127"
+  },
+  {
+    "id": "436965",
+    "title": "Madame X (Madame Pierre Gautreau)",
+    "artist": "John Singer Sargent",
+    "year": "1883–84",
+    "media": "Oil on canvas",
+    "department": "American Wing",
+    "desc": "Potret sosialita Paris dengan gaun hitam elegan yang sempat menggemparkan dunia seni saat pertama kali dipamerkan. Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ad/web-large/DT199.jpg"
+  },
+  {
+    "id": "435882",
+    "title": "The Harvesters",
+    "artist": "Pieter Bruegel the Elder",
+    "year": "1565",
+    "media": "Oil on wood",
+    "department": "European Paintings",
+    "desc": "Pemandangan pedesaan yang hidup menampilkan para petani beristirahat di tengah ladang gandum musim panas. Media: Oil on wood. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP119115.jpg"
+  },
+  {
+    "id": "435621",
+    "title": "Juan de Pareja",
+    "artist": "Diego Velázquez",
+    "year": "1650",
+    "media": "Oil on canvas",
+    "department": "European Paintings",
+    "desc": "Potret realistis yang sangat hidup menampilkan asisten sekaligus seniman Juan de Pareja.media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1503.jpg"
+  },
+  {
+    "id": "437430",
+    "title": "The Musicians",
+    "artist": "Caravaggio (Michelangelo Merisi)",
+    "year": "1597",
+    "media": "Oil on canvas",
+    "department": "European Paintings",
+    "desc": "Adegan sekelompok musisi muda dengan pencahayaan teatrikal khas Barok Italia. Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-14201-017.jpg"
+  },
+  {
+    "id": "435809",
+    "title": "The Storm on the Sea of Galilee (Style of) / Landscape",
+    "artist": "Jacob van Ruisdael",
+    "year": "ca. 1665",
+    "media": "Oil on canvas",
+    "department": "European Paintings",
+    "desc": "Lanskap gandum luas khas Belanda dengan hamparan awan megah yang mendominasi langit. Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1836.jpg"
+  },
+  {
+    "id": "39901",
+    "title": "Fine Wind, Clear Morning (Red Fuji)",
+    "artist": "Katsushika Hokusai",
+    "year": "ca. 1830–32",
+    "media": "Polychrome woodblock print",
+    "department": "Asian Art",
+    "desc": "Gunung Fuji yang memerah diterpa cahaya pagi dari seri Tiga Puluh Enam Pemandangan Gunung Fuji. Media: Polychrome woodblock print. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/as/web-large/DP130156.jpg"
+  },
+  {
+    "id": "247993",
+    "title": "Marble statue of a wounded Amazon",
+    "artist": "Roman, Imperial period",
+    "year": "1st–2nd century A.D.",
+    "media": "Marble",
+    "department": "Greek and Roman Art",
+    "desc": "Patung marmer Romawi salinan dari karya perunggu Yunani Kuno yang menampilkan prajurit Amazon terluka. Media: Marble. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/gr/web-large/DP141023.jpg"
+  },
+  {
+    "id": "544450",
+    "title": "Temple of Dendur (View)",
+    "artist": "Roman / Egyptian",
+    "year": "completed by 10 B.C.",
+    "media": "Aeolian sandstone",
+    "department": "Egyptian Art",
+    "desc": "Kuil batu pasir kuno dari Nubia yang dibangun pada masa Kaisar Augustus dan menjadi ikon The Met. Media: Aeolian sandstone. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/eg/web-large/DP323254.jpg"
+  },
+  {
+    "id": "204812",
+    "title": "Perseus with the Head of Medusa",
+    "artist": "Antonio Canova",
+    "year": "1804–6",
+    "media": "Marble",
+    "department": "European Sculpture and Decorative Arts",
+    "desc": "Patung marmer neoklasik megah yang menggambarkan pahlawan Yunani Perseus seusai mengalahkan Medusa. Media: Marble. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/es/web-large/DP-14203-004.jpg"
+  },
+  {
+    "id": "436840",
+    "title": "View of Toledo",
+    "artist": "El Greco",
+    "year": "ca. 1599–1600",
+    "media": "Oil on canvas",
+    "department": "European Paintings",
+    "desc": "Lanskap kota Toledo di bawah langit badai biru tua yang dramatis dan penuh ketegangan.media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1588.jpg"
+  },
+  {
+    "id": "436965",
+    "title": "Madame X (Madame Pierre Gautreau)",
+    "artist": "John Singer Sargent",
+    "year": "1883–84",
+    "media": "Oil on canvas",
+    "department": "American Wing",
+    "desc": "Potret sosialita Paris dengan gaun hitam elegan yang sempat menggemparkan dunia seni saat pertama kali dipamerkan.media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ad/web-large/DT199.jpg"
+  },
+  {
+    "id": "436155",
+    "title": "Two Tahitian Women",
+    "artist": "Paul Gauguin",
+    "year": "1899",
+    "media": "Oil on canvas",
+    "department": "European Paintings",
+    "desc": "Lukisan tropis hangat yang menggambarkan ketenangan dua perempuan Tahiti dengan warna-warna bumi yang kaya. media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1946.jpg"
+  },
+  {
+    "id": "437430",
+    "title": "The Musicians",
+    "artist": "Caravaggio (Michelangelo Merisi)",
+    "year": "1597",
+    "media": "Oil on canvas",
+    "department": "European Paintings",
+    "desc": "Adegan sekelompok musisi muda dengan pencahayaan teatrikal khas Barok Italia. media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-14201-017.jpg"
+  },
+  {
+    "id": "437419",
+    "title": "The Boating Party",
+    "artist": "Pierre-Auguste Renoir",
+    "year": "1879",
+    "media": "Oil on canvas",
+    "department": "European Paintings",
+    "desc": "Pemandangan ceria di tepi sungai dengan sapuan kuas lembut dan nuansa cahaya matahari siang. media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1954.jpg"
   }
+
+
 ]
