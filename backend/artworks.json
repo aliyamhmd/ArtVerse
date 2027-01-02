@@ -110,24 +110,24 @@
     "desc": "Lukisan sejarah monumental yang menampilkan George Washington menyeberangi Sungai Delaware saat Perang Revolusi Amerika. Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
   },
   {
-    "id": "met-437853",
-    "title": "The Dance Class",
-    "artist": "Edgar Degas",
-    "year": "1847",
-    "media": "Oil on canvas",
+    "id": "437879",
+    "title": "A Girl Asleep",
+    "artist": "Johannes Vermeer",
+    "year": "ca. 1656–57",
+    "medium": "Oil on canvas",
     "department": "European Paintings",
-    "imageUrl": "https://collectionapi.metmuseum.org/public/collection/v1/objects/436121",
-    "desc": "The Dance Class karya Edgar Degas (1847). Suasana kelas latihan balet di Paris dengan pencahayaan lembut dan komposisi sudut pandang alami. Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access)."
+    "desc": "Suasana interior tenang yang menampilkan perempuan muda tertidur di samping meja penuh detail kain dan buah.",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DP145904.jpg"
   },
   {
-    "id": "437127",
-    "title": "Water Lilies",
-    "artist": "Claude Monet",
-    "year": "1919",
+    "id": "436155",
+    "title": "Two Tahitian Women",
+    "artist": "Paul Gauguin",
+    "year": "1899",
     "media": "Oil on canvas",
     "department": "European Paintings",
-    "desc": "Salah satu seri lukisan kolam lili air karya Monet yang menangkap pantulan cahaya lembut di atas permukaan air. Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
-    "imageUrl": "https://collectionapi.metmuseum.org/public/collection/v1/objects/437127"
+    "desc": "Lukisan tropis hangat yang menggambarkan ketenangan dua perempuan Tahiti dengan warna-warna bumi yang kaya. Media: Oil on canvas. Sumber: The Metropolitan Museum of Art (Open Access).",
+    "imageUrl": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1946.jpg"
   },
   {
     "id": "436965",

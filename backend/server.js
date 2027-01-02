@@ -1,3 +1,11 @@
+require('dotenv').config();
+const { createClient } = require('@supabase/supabase-js');
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_KEY
+);
+
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
@@ -114,30 +122,48 @@ app.get('/api/favorites', verifyToken, (req, res) => {
   res.json({ favorites: favs });
 });
 
-// 5. Toggle Like / Favorit karya seni (Wajib Login: Visitor / Admin)
-app.post('/api/artworks/:id/favorite', verifyToken, (req, res) => {
+/// 5. Toggle Like / Favorit karya seni (Wajib Login, via Supabase)
+app.post('/api/artworks/:id/favorite', verifyToken, async (req, res) => {
   const artId = req.params.id;
   const email = req.user.email;
 
-  if (!userFavorites[email]) {
-    userFavorites[email] = [];
-  }
+  const { data: existing, error: findError } = await supabase
+    .from('favorites')
+    .select('id')
+    .eq('artwork_id', artId)
+    .eq('user_email', email)
+    .maybeSingle();
 
-  const index = userFavorites[email].indexOf(artId);
+  if (findError) return res.status(500).json({ error: findError.message });
+
   let isFavorited = false;
 
-  if (index === -1) {
-    userFavorites[email].push(artId);
-    isFavorited = true;
-  } else {
-    userFavorites[email].splice(index, 1);
+  if (existing) {
+    // Jika sudah ada, hapus (unlike)
+    const { error } = await supabase.from('favorites').delete().eq('id', existing.id);
+    if (error) return res.status(500).json({ error: error.message });
     isFavorited = false;
+  } else {
+    // Jika belum ada, simpan ke database
+    const { error } = await supabase
+      .from('favorites')
+      .insert([{ artwork_id: artId, user_email: email }]);
+    if (error) return res.status(500).json({ error: error.message });
+    isFavorited = true;
   }
+
+  // Ambil daftar favorit terbaru milik user agar sesuai format frontend
+  const { data: allFavs, error: listError } = await supabase
+    .from('favorites')
+    .select('artwork_id')
+    .eq('user_email', email);
+
+  if (listError) return res.status(500).json({ error: listError.message });
 
   res.json({
     artworkId: artId,
     isFavorited,
-    favorites: userFavorites[email]
+    favorites: allFavs.map(item => item.artwork_id)
   });
 });
 
@@ -176,34 +202,62 @@ app.get('/api/image-proxy', async (req, res) => {
   }
 });
 
-// --- TAMBAHAN 2: FITUR KOMENTAR ---
-const artworkComments = {}; // Penyimpanan komentar per ID karya seni
+// --- TAMBAHAN 2: FITUR KOMENTAR (VIA SUPABASE) ---
 
 // Ambil komentar (Publik / Guest bisa baca)
-app.get('/api/artworks/:id/comments', (req, res) => {
+app.get('/api/artworks/:id/comments', async (req, res) => {
   const artId = req.params.id;
-  res.json({ comments: artworkComments[artId] || [] });
+  const { data, error } = await supabase
+    .from('comments')
+    .select('*')
+    .eq('artwork_id', artId)
+    .order('created_at', { ascending: false });
+
+  if (error) return res.status(500).json({ error: error.message });
+
+  // Format ulang biar tetap cocok sama frontend/app.js yang lama
+  const formattedComments = data.map(item => ({
+    id: item.id.toString(),
+    name: item.user_name,
+    content: item.content,
+    text: item.content,
+    createdAt: item.created_at
+  }));
+
+  res.json({ comments: formattedComments });
 });
 
 // Tambah komentar (Wajib Login Google)
-app.post('/api/artworks/:id/comments', verifyToken, (req, res) => {
+app.post('/api/artworks/:id/comments', verifyToken, async (req, res) => {
   const artId = req.params.id;
   const { text } = req.body;
+
   if (!text || !text.trim()) {
-    return res.status(400).json({ error: 'Komentar tidak boleh kosong.' });
+    return res.status(400).json({ error: 'Komentar tidak boleh kosong' });
   }
-  if (!artworkComments[artId]) artworkComments[artId] = [];
+
+  const { data, error } = await supabase
+    .from('comments')
+    .insert([{
+      artwork_id: artId,
+      user_email: req.user.email || 'anonymous',
+      user_name: req.user.name || 'Visitor',
+      content: text.trim()
+    }])
+    .select();
+
+  if (error) return res.status(500).json({ error: error.message });
 
   const newComment = {
-    id: Date.now().toString(),
+    id: data[0].id.toString(),
     name: req.user.name,
     picture: req.user.picture,
     role: req.user.role,
-    text: text.trim(),
-    createdAt: new Date().toLocaleString('id-ID')
+    text: data[0].content,
+    createdAt: data[0].created_at
   };
-  artworkComments[artId].unshift(newComment);
-  res.status(201).json({ comment: newComment, comments: artworkComments[artId] });
+
+  res.status(201).json({ comment: newComment });
 });
 
 // Export untuk Vercel Serverless
