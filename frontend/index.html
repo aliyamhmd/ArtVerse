@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ArtVerse 3D — Interactive Virtual Gallery</title>
+  <title>ArtVerse Interactive Virtual Gallery</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <!-- Three.js untuk ruang museum 3D -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
@@ -17,10 +16,8 @@
 </head>
 <body>
 
-  <!-- Canvas 3D Museum -->
   <canvas id="gallery-canvas"></canvas>
 
-  <!-- Navbar Overlay (Melayang di atas 3D) -->
   <header class="fixed top-0 left-0 right-0 z-30 bg-[#0b0d10]/70 backdrop-blur-md border-b border-white/10">
     <div class="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
@@ -53,7 +50,6 @@
     </div>
   </header>
 
-  <!-- Panduan Kontrol Game (Pojok Kiri Bawah) -->
   <div class="fixed bottom-5 left-5 z-20 bg-black/65 backdrop-blur-md border border-white/10 rounded-xl px-4 py-3 text-xs text-gray-200 pointer-events-none select-none space-y-1">
     <p class="font-semibold text-amber-400 uppercase tracking-wider text-[10px]">Kontrol Pameran</p>
     <p><kbd class="px-1.5 py-0.5 bg-white/15 rounded text-[11px]">W</kbd> <kbd class="px-1.5 py-0.5 bg-white/15 rounded text-[11px]">A</kbd> <kbd class="px-1.5 py-0.5 bg-white/15 rounded text-[11px]">S</kbd> <kbd class="px-1.5 py-0.5 bg-white/15 rounded text-[11px]">D</kbd> / Panah — Jalan</p>
@@ -61,14 +57,12 @@
     <p><strong>Klik Lukisan</strong> — Lihat deskripsi karya</p>
   </div>
 
-  <!-- Loading Overlay -->
   <div id="loading-overlay" class="fixed inset-0 z-40 flex flex-col items-center justify-center bg-[#0b0d10]">
     <div class="w-10 h-10 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mb-4"></div>
     <p class="font-serif-art text-xl text-amber-400">Menyiapkan Ruang Pameran...</p>
     <p class="text-xs text-gray-400 mt-1">Memuat karya seni dari The Met Open Access</p>
   </div>
 
-  <!-- Modal Detail Karya Seni -->
   <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
     <div class="bg-[#14171c] border border-white/10 rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-2">
       <div class="bg-black flex items-center justify-center max-h-[55vh] md:max-h-[85vh]">
@@ -88,7 +82,6 @@
           </div>
           <p id="modal-desc" class="text-sm text-gray-300 leading-relaxed mb-6"></p>
         </div>
-        <!-- Bagian Komentar -->
           <div class="mt-6 pt-4 border-t border-white/10">
             <h4 class="text-xs font-semibold text-amber-400 uppercase tracking-wider mb-3">
               Komentar Pengunjung (<span id="comment-count">0</span>)
@@ -113,7 +106,6 @@
     </div>
   </div>
 
-  <!-- Modal Daftar Favorit -->
   <div id="fav-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
     <div class="bg-[#14171c] border border-white/10 rounded-2xl max-w-2xl w-full max-h-[80vh] flex flex-col p-6 shadow-2xl">
       <div class="flex justify-between items-center mb-4">
@@ -124,7 +116,6 @@
     </div>
   </div>
 
-  <!-- Modal Edit (Khusus Admin / Curator) -->
   <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
     <div class="bg-[#14171c] border border-amber-500/30 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
       <div class="flex justify-between items-center mb-4">

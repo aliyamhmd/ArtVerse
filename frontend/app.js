@@ -9,24 +9,22 @@ let currentArtwork = null;
 let currentUser = null;
 let authToken = null;
 
-// --- VARIABEL THREE.JS ---
+// THREE.JS
 let scene, camera, renderer, raycaster, mouse;
 const paintingMeshes = [];
-const wallColliders = []; // Menyimpan kotak batas (Box3) semua dinding & sekat
+const wallColliders = [];
 const keys = {};
 let isDragging = false;
 let prevMouse = { x: 0, y: 0 };
-let yaw = 0;   // Rotasi kiri-kanan
-let pitch = 0; // Rotasi atas-bawah
+let yaw = 0;  
+let pitch = 0; 
 let pointerDownPos = { x: 0, y: 0 };
 
-// Ukuran Dasar Ruang Galeri (Lebar x Panjang x Tinggi)
 const GALLERY_W = 28;
 const GALLERY_L = 32;
 const ROOM_HEIGHT = 5.5;
 const WALL_THICK = 0.4;
 
-// --- 1. INISIALISASI ---
 window.addEventListener('DOMContentLoaded', async () => {
   initThreeScene();
   await loadArtworks();
@@ -35,25 +33,21 @@ window.addEventListener('DOMContentLoaded', async () => {
   animate();
 });
 
-// Helper: Membuat dinding 3D sekaligus mendaftarkannya ke sistem collision
 function addWall(x, z, width, depth, material) {
   const geo = new THREE.BoxGeometry(width, ROOM_HEIGHT, depth);
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(x, ROOM_HEIGHT / 2, z);
   scene.add(mesh);
 
-  // Hitung kotak batas (sedikit diperbesar 0.45 agar kamera tidak terlalu mepet tembok)
   const box = new THREE.Box3().setFromObject(mesh);
   box.expandByVector(new THREE.Vector3(0.45, 0, 0.45));
   wallColliders.push(box);
-  // Lis bawah gelap (baseboard) agar batas lantai & dinding terlihat tegas
 const baseGeo = new THREE.BoxGeometry(width + 0.04, 0.18, depth + 0.04);
 const baseMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.8 });
 const baseMesh = new THREE.Mesh(baseGeo, baseMat);
 baseMesh.position.set(x, 0.09, z);
 scene.add(baseMesh);
 
-// Garis tepi sudut tipis supaya dimensi setiap sekat tembok langsung kebaca
 const edges = new THREE.EdgesGeometry(geo);
 const line = new THREE.LineSegments(
   edges,
@@ -64,7 +58,6 @@ scene.add(line);
   return mesh;
 }
 
-// Helper: Membuat tekstur lantai ubin modern secara prosedural (tanpa perlu file gambar eksternal)
 function createTileTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -88,7 +81,6 @@ function createTileTexture() {
   return tex;
 }
 
-// Helper: Membuat label/plakat teks judul & seniman di bawah lukisan
 function createLabelMesh(title, artist) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -115,7 +107,6 @@ function createLabelMesh(title, artist) {
   return new THREE.Mesh(geo, mat);
 }
 
-// --- 2. SETUP RUANGAN MUSEUM 3D (BERSEKAT & BELOK-BELOK) ---
 function initThreeScene() {
   const canvas = document.getElementById('gallery-canvas');
   scene = new THREE.Scene();
@@ -123,7 +114,6 @@ function initThreeScene() {
   scene.fog = new THREE.Fog(0x9ca3af, 16, 44);
 
   camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 100);
-  // Posisi awal pengunjung: di pintu masuk selatan, menghadap utara
   camera.position.set(0, 1.7, 13);
   camera.rotation.order = 'YXZ';
 
@@ -134,14 +124,12 @@ function initThreeScene() {
   raycaster = new THREE.Raycaster();
   mouse = new THREE.Vector2();
 
-  // Pencahayaan Museum Modern Terang
   const ambient = new THREE.AmbientLight(0xffffff, 0.25);
   scene.add(ambient);
 
   const hemi = new THREE.HemisphereLight(0xe5e7eb, 0x4b5563, 0.55);
   scene.add(hemi);
 
-  // Lantai Ubin
   const floorGeo = new THREE.PlaneGeometry(GALLERY_W, GALLERY_L);
   const floorMat = new THREE.MeshStandardMaterial({
     map: createTileTexture(),
@@ -152,7 +140,6 @@ function initThreeScene() {
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 
-  // Langit-langit
   const ceilGeo = new THREE.PlaneGeometry(GALLERY_W, GALLERY_L);
   const ceilMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.95 });
   const ceil = new THREE.Mesh(ceilGeo, ceilMat);
@@ -160,26 +147,17 @@ function initThreeScene() {
   ceil.position.y = ROOM_HEIGHT;
   scene.add(ceil);
 
-  // Material Dinding Putih Galeri
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
 
-  // --- DINDING LUAR ---
   addWall(-GALLERY_W / 2, 0, WALL_THICK, GALLERY_L, wallMat); // Barat (Kiri)
   addWall(GALLERY_W / 2, 0, WALL_THICK, GALLERY_L, wallMat);  // Timur (Kanan)
   addWall(0, -GALLERY_L / 2, GALLERY_W, WALL_THICK, wallMat); // Utara (Depan)
   addWall(0, GALLERY_L / 2, GALLERY_W, WALL_THICK, wallMat);  // Selatan (Belakang)
 
-  // --- DINDING SEKAT DALAM (MEMBENTUK RUANG BELOK-BELOK) ---
-  // Sekat 1: Menjorok dari kiri depan (membentuk belokan masuk)
   addWall(-8, 6, 12, WALL_THICK, wallMat);
-
-  // Sekat 2: Menjorok dari kanan tengah (membentuk jalur S)
   addWall(8, -1, 12, WALL_THICK, wallMat);
-
-  // Sekat 3: Partisi pulau di ruang belakang (bisa dikelilingi 360 derajat)
   addWall(-3.5, -8.5, 9, WALL_THICK, wallMat);
 
-  // Lampu gantung merata di tiap area
   const lightCoords = [
     [0, 10], [-7, 2], [7, 2], [-7, -5], [7, -5], [0, -12]
   ];
@@ -189,7 +167,6 @@ function initThreeScene() {
     scene.add(bulb);
   });
 
-  // Event Listeners Kontrol
   window.addEventListener('resize', onResize);
   window.addEventListener('keydown', e => { keys[e.code] = true; });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -227,7 +204,6 @@ function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
 }
 
-// --- 3. PAJANG KARYA SENI DI DINDING & SEKAT ---
 function placeArtworksInRoom(artworks) {
   const textureLoader = new THREE.TextureLoader();
   textureLoader.setCrossOrigin('anonymous');
@@ -235,29 +211,25 @@ function placeArtworksInRoom(artworks) {
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.5 });
   const backingMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
 
-  // Daftar titik pajang di berbagai ruangan & sekat dinding: [x, z, rotY]
   const spots = [
-    // Area Masuk & Sekat 1 (Selatan)
-    { x: -8, z: 6.26, rotY: 0 },                    // Depan Sekat 1
-    { x: 13.75, z: 9, rotY: -Math.PI / 2 },         // Dinding Kanan Selatan
-    { x: -13.75, z: 10.5, rotY: Math.PI / 2 },      // Dinding Kiri Selatan
+    { x: -8, z: 6.26, rotY: 0 },                    
+    { x: 13.75, z: 9, rotY: -Math.PI / 2 },         
+    { x: -13.75, z: 10.5, rotY: Math.PI / 2 },      
 
-    // Area Tengah & Sekat 2
-    { x: -8, z: 5.74, rotY: Math.PI },              // Belakang Sekat 1
-    { x: 8, z: -0.74, rotY: 0 },                    // Depan Sekat 2
-    { x: -13.75, z: 2, rotY: Math.PI / 2 },         // Dinding Kiri Tengah
-    { x: 13.75, z: 2.5, rotY: -Math.PI / 2 },       // Dinding Kanan Tengah
+    { x: -8, z: 5.74, rotY: Math.PI },              
+    { x: 8, z: -0.74, rotY: 0 },                    
+    { x: -13.75, z: 2, rotY: Math.PI / 2 },         
+    { x: 13.75, z: 2.5, rotY: -Math.PI / 2 },       
 
-    // Area Utara & Partisi Pulau (Sekat 3)
-    { x: 8, z: -1.26, rotY: Math.PI },              // Belakang Sekat 2
-    { x: -3.5, z: -8.24, rotY: 0 },                 // Depan Partisi Pulau
-    { x: -3.5, z: -8.76, rotY: Math.PI },           // Belakang Partisi Pulau
-    { x: -13.75, z: -6.5, rotY: Math.PI / 2 },      // Dinding Kiri Utara
-    { x: 13.75, z: -8.5, rotY: -Math.PI / 2 },      // Dinding Kanan Utara
-    { x: -6, z: -15.75, rotY: 0 },                  // Dinding Utama Utara (Kiri)
-    { x: 4, z: -15.75, rotY: 0 },                   // Dinding Utama Utara (Kanan)
-    { x: -5, z: 15.75, rotY: Math.PI },             // Dinding Belakang Selatan (Kiri)
-    { x: 5, z: 15.75, rotY: Math.PI }               // Dinding Belakang Selatan (Kanan)
+    { x: 8, z: -1.26, rotY: Math.PI },             
+    { x: -3.5, z: -8.24, rotY: 0 },                 
+    { x: -3.5, z: -8.76, rotY: Math.PI },           
+    { x: -13.75, z: -6.5, rotY: Math.PI / 2 },      
+    { x: 13.75, z: -8.5, rotY: -Math.PI / 2 },      
+    { x: -6, z: -15.75, rotY: 0 },                  
+    { x: 4, z: -15.75, rotY: 0 },                   
+    { x: -5, z: 15.75, rotY: Math.PI },             
+    { x: 5, z: 15.75, rotY: Math.PI }               
   ];
 
   artworks.forEach((art, idx) => {
@@ -269,12 +241,10 @@ function placeArtworksInRoom(artworks) {
     const artWidth = 2.7;
     const artHeight = 2.1;
 
-    // Bingkai tipis minimalis modern
     const frameGeo = new THREE.BoxGeometry(artWidth + 0.14, artHeight + 0.14, 0.08);
     const frameMesh = new THREE.Mesh(frameGeo, frameMat);
     group.add(frameMesh);
 
-    // Kanvas Lukisan
     const artGeo = new THREE.PlaneGeometry(artWidth, artHeight);
     const artMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.6 });
     const artMesh = new THREE.Mesh(artGeo, artMat);
@@ -283,12 +253,10 @@ function placeArtworksInRoom(artworks) {
     group.add(artMesh);
     paintingMeshes.push(artMesh);
 
-    // Label/Plakat Teks di bawah lukisan
     const labelMesh = createLabelMesh(art.title || 'Tanpa Judul', art.artist || 'Seniman');
     labelMesh.position.set(0, -artHeight / 2 - 0.36, 0.02);
     group.add(labelMesh);
 
-    // Muat Gambar lewat Proxy Backend agar tidak kena blokir CORS WebGL
     const proxiedUrl = `${API_BASE}/api/image-proxy?url=${encodeURIComponent(art.imageUrl)}`;
     textureLoader.load(
       proxiedUrl,
@@ -332,7 +300,6 @@ function handlePaintingClick(e) {
   }
 }
 
-// --- 5. GAME LOOP (GERAK WASD + COLLISION SEKAT DINDING) ---
 function isPositionBlocked(pos) {
   for (let i = 0; i < wallColliders.length; i++) {
     if (wallColliders[i].containsPoint(pos)) return true;
@@ -357,7 +324,6 @@ function animate() {
     if (keys['KeyA'] || keys['ArrowLeft']) move.addScaledVector(right, -speed);
     if (keys['KeyD'] || keys['ArrowRight']) move.addScaledVector(right, speed);
 
-    // Cek tabrakan terpisah di sumbu X dan Z agar bisa "meluncur" mulus di samping tembok
     const nextX = new THREE.Vector3(camera.position.x + move.x, camera.position.y, camera.position.z);
     if (!isPositionBlocked(nextX)) camera.position.x = nextX.x;
 
@@ -368,7 +334,6 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-// --- 6. LOAD DATA KARYA SENI ---
 async function loadArtworks() {
   try {
     const res = await fetch(`${API_BASE}/api/artworks`);
@@ -381,7 +346,6 @@ async function loadArtworks() {
   }
 }
 
-// --- 7. GOOGLE OAUTH & RBAC ---
 async function initGoogleOAuth() {
   try {
     const res = await fetch(`${API_BASE}/api/config`);
@@ -473,7 +437,6 @@ function applyUserRole() {
   }
 }
 
-// --- 8. FAVORIT ---
 async function loadFavorites() {
   if (!authToken) return;
   const res = await fetch(`${API_BASE}/api/favorites`, {
@@ -541,7 +504,6 @@ function closeFavModal() {
   modal.classList.remove('flex');
 }
 
-// --- 9. MODAL DETAIL & EDIT (ADMIN) ---
 function isAnyModalOpen() {
   return (
     !document.getElementById('detail-modal').classList.contains('hidden') ||
@@ -619,7 +581,6 @@ async function submitEditArtwork(e) {
   }
 }
 
-// --- 10. FITUR KOMENTAR ---
 async function loadComments(artId) {
   const listEl = document.getElementById('comment-list');
   const countEl = document.getElementById('comment-count');

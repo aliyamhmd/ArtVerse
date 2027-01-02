@@ -18,7 +18,6 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
-// Konfigurasi Google OAuth & Admin
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '456287912567-uqm6jmskuk5q3lda3uculdi68hcu07l9.apps.googleusercontent.com';
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'aliyamhmd1207@gmail.com')
   .split(',')
@@ -26,7 +25,6 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'aliyamhmd1207@gmail.com')
 
 const client = new OAuth2Client(GOOGLE_CLIENT_ID);
 
-// Load data karya seni dari artworks.json
 const artworksPath = path.join(__dirname, 'artworks.json');
 let artworks = [];
 try {
@@ -35,10 +33,8 @@ try {
   console.warn('⚠️ artworks.json belum ditemukan. Jalankan "node fetch-met.js" dulu.');
 }
 
-// Penyimpanan sementara Like/Favorit di memori (per email user)
 const userFavorites = {};
 
-// Helper: Verifikasi Token Google dari Header Authorization
 async function verifyToken(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -65,7 +61,6 @@ async function verifyToken(req, res, next) {
   }
 }
 
-// Helper: Khusus Admin
 function requireAdmin(req, res, next) {
   if (!req.user || req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Akses ditolak. Khusus Curator/Admin.' });
@@ -73,14 +68,10 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// --- ROUTES ---
-
-// 1. Endpoint Config publik (untuk mengirim GOOGLE_CLIENT_ID ke frontend)
 app.get('/api/config', (req, res) => {
   res.json({ googleClientId: GOOGLE_CLIENT_ID });
 });
 
-// 2. Autentikasi Google (Login)
 app.post('/api/auth/google', async (req, res) => {
   const { credential } = req.body;
   if (!credential) {
@@ -111,18 +102,15 @@ app.post('/api/auth/google', async (req, res) => {
   }
 });
 
-// 3. Ambil semua karya seni (Publik / Guest bisa akses)
 app.get('/api/artworks', (req, res) => {
   res.json(artworks);
 });
 
-// 4. Ambil daftar favorit user (Wajib Login)
 app.get('/api/favorites', verifyToken, (req, res) => {
   const favs = userFavorites[req.user.email] || [];
   res.json({ favorites: favs });
 });
 
-/// 5. Toggle Like / Favorit karya seni (Wajib Login, via Supabase)
 app.post('/api/artworks/:id/favorite', verifyToken, async (req, res) => {
   const artId = req.params.id;
   const email = req.user.email;
@@ -139,12 +127,10 @@ app.post('/api/artworks/:id/favorite', verifyToken, async (req, res) => {
   let isFavorited = false;
 
   if (existing) {
-    // Jika sudah ada, hapus (unlike)
     const { error } = await supabase.from('favorites').delete().eq('id', existing.id);
     if (error) return res.status(500).json({ error: error.message });
     isFavorited = false;
   } else {
-    // Jika belum ada, simpan ke database
     const { error } = await supabase
       .from('favorites')
       .insert([{ artwork_id: artId, user_email: email }]);
@@ -152,7 +138,6 @@ app.post('/api/artworks/:id/favorite', verifyToken, async (req, res) => {
     isFavorited = true;
   }
 
-  // Ambil daftar favorit terbaru milik user agar sesuai format frontend
   const { data: allFavs, error: listError } = await supabase
     .from('favorites')
     .select('artwork_id')
@@ -167,7 +152,6 @@ app.post('/api/artworks/:id/favorite', verifyToken, async (req, res) => {
   });
 });
 
-// 6. Edit karya seni (Khusus Curator / Admin)
 app.put('/api/artworks/:id', verifyToken, requireAdmin, (req, res) => {
   const artId = req.params.id;
   const { title, artist, year, desc } = req.body;
@@ -185,7 +169,6 @@ app.put('/api/artworks/:id', verifyToken, requireAdmin, (req, res) => {
   res.json({ message: 'Karya seni berhasil diperbarui.', artwork: art });
 });
 
-// --- TAMBAHAN 1: PROXY GAMBAR (Agar tekstur 3D tidak diblokir CORS) ---
 app.get('/api/image-proxy', async (req, res) => {
   const imageUrl = req.query.url;
   if (!imageUrl) return res.status(400).send('URL kosong');
@@ -202,9 +185,6 @@ app.get('/api/image-proxy', async (req, res) => {
   }
 });
 
-// --- TAMBAHAN 2: FITUR KOMENTAR (VIA SUPABASE) ---
-
-// Ambil komentar (Publik / Guest bisa baca)
 app.get('/api/artworks/:id/comments', async (req, res) => {
   const artId = req.params.id;
   const { data, error } = await supabase
@@ -215,7 +195,6 @@ app.get('/api/artworks/:id/comments', async (req, res) => {
 
   if (error) return res.status(500).json({ error: error.message });
 
-  // Format ulang biar tetap cocok sama frontend/app.js yang lama
   const formattedComments = data.map(item => ({
     id: item.id.toString(),
     name: item.user_name,
@@ -227,7 +206,6 @@ app.get('/api/artworks/:id/comments', async (req, res) => {
   res.json({ comments: formattedComments });
 });
 
-// Tambah komentar (Wajib Login Google)
 app.post('/api/artworks/:id/comments', verifyToken, async (req, res) => {
   const artId = req.params.id;
   const { text } = req.body;
@@ -260,10 +238,8 @@ app.post('/api/artworks/:id/comments', verifyToken, async (req, res) => {
   res.status(201).json({ comment: newComment });
 });
 
-// Export untuk Vercel Serverless
 module.exports = app;
 
-// Jalankan server secara lokal jika tidak di-import sebagai module
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`🎨 ArtVerse Backend berjalan di http://localhost:${PORT}`);

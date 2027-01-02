@@ -1,6 +1,5 @@
 const fs = require('fs');
 
-// Daftar ID karya seni terkenal (Open Access / ada gambarnya) di The Met
 const MET_IDS = [
   436532, // Vincent van Gogh - Self-Portrait with a Straw Hat
   436535, // Vincent van Gogh - Wheat Field with Cypresses
